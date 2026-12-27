@@ -21,6 +21,9 @@ open Lean
 #print axioms RusinowitchTuruani2003.SecretCounterexample.not_theorem1
 #print axioms RusinowitchTuruani2003.Protocol.exists_isAttack_dagSize_le
 #print axioms RusinowitchTuruani2003.Reduction2.exists_isAttack_iff
+#print axioms RusinowitchTuruani2003.EveryStepRuns.not_isAttack
+#print axioms RusinowitchTuruani2003.EveryStepRuns.satisfiable
+#print axioms RusinowitchTuruani2003.EveryStepRuns.exists_isPartialAttack
 
 
 run_cmd do

@@ -43,15 +43,19 @@ attack, each variable is replaced by a message whose DAG size is at most the DAG
    with `y ≠ x`, the transformed derivation does not show that `σ'` is an attack. Found by reading;
    the Lean proof of Lemma 4 below uses `y ↦ σ(y)δ`, for which the measure still decreases, but
    there is no Lean counterexample to the paper's step.
-4. **Definition 2 requires every step to run.** An attack's execution order `π` is a bijection from
-   all the steps `I` onto `{1, …, |I|}`, so every expected message must be forged. The Otway-Rees
-   attack in Section 2 runs 2 of the protocol's 6 steps, and the first NP-hardness reduction
-   (Section 4) needs steps to stay unused: for a formula with one clause whose three literals are
-   positive, the intruder cannot build `{⊥}_K`, so the step `(B', 1)` can never run, and under
-   Definition 2 there is no attack although the formula is satisfiable. The intended
-   notion is presumably an execution of a subset of the steps, closed under each principal's order.
-   Found by reading, not checked in Lean. The second reduction is not affected: the intruder's
-   fake values let every step run, and its correctness is proved below under Definition 2.
+4. **Definition 2 requires every step to run, which breaks the first NP-hardness reduction.** An
+   attack's execution order `π` is a bijection from all the steps `I` onto `{1, …, |I|}`, so every
+   expected message must be forged. The first reduction (Section 4) needs steps to stay unused. For a
+   formula with one clause, the steps `(B, 1)` and `(B', 1)` can only receive the reply of `A`, and
+   they expect its first component to be `⊤` and `{⊥}_K`. One of them can never run, so under
+   Definition 2 there is no attack, although a formula with one clause is always satisfiable. This is
+   proved in [`EveryStepRuns.lean`](RusinowitchTuruani2003/EveryStepRuns.lean) (`not_isAttack`), for
+   every choice of the three literals. The intended notion is presumably an execution of some of the
+   steps, closed under each principal's order; with it, the same protocol has the attack that the
+   paper describes (`exists_isPartialAttack`). The Otway-Rees attack in Section 2 also runs only 2 of
+   the protocol's 6 steps (found by reading, not checked in Lean). The NP-hardness result stands: in
+   the second reduction the intruder's fake values let every step run, and its correctness is proved
+   below under Definition 2.
 
 Liang and Verma (ICISS 2009, [doi:10.1007/978-3-642-10772-6_9](https://doi.org/10.1007/978-3-642-10772-6_9))
 report an error in this paper's NP proof and correct it. Only their abstract was read here, so it is
@@ -84,6 +88,9 @@ not known whether they found any of the gaps above, and none of them is claimed 
 - [`Reduction2.lean`](RusinowitchTuruani2003/Reduction2.lean): the second 3-SAT reduction of
   Section 4 (one principal, atomic keys, no pairs) is correct, for any formula in conjunctive
   normal form.
+- [`EveryStepRuns.lean`](RusinowitchTuruani2003/EveryStepRuns.lean): the first reduction fails
+  under Definition 2 for every formula with one clause, and works for it when steps can be left out
+  (gap 4).
 
 ```lean
 -- Theorem 1 as printed fails (gaps 1 and 2).
@@ -105,11 +112,16 @@ theorem exists_isAttack_dagSize_le (hcharlie : name charlie ∈ S₀) (hP : P.Se
 -- NP-hardness: the reduction's protocol has an attack exactly when the formula is satisfiable.
 theorem Reduction2.exists_isAttack_iff (hwf : f.WF) :
     (∃ σ π, (protocol f).IsAttack inv (S₀ f) (name .big) σ π) ↔ f.Satisfiable
+
+-- The first reduction has no attack for a one-clause formula, which is satisfiable (gap 4).
+theorem EveryStepRuns.not_isAttack (c : Clause) (σ : Var → Msg Name Key)
+    (π : (protocol c).ExecOrder) : ¬ (protocol c).IsAttack inv S₀ (name .secret) σ π
+theorem EveryStepRuns.satisfiable (c : Clause) : (formula c).Satisfiable
 ```
 
 Not formalized: the running time of the algorithm and of the reduction, the bound on derivations
-(Proposition 1), the first reduction, several sessions (Lemma 5), and the extensions of Section 5 (more intruder
-rules, a weaker intruder, choice points).
+(Proposition 1), the first reduction for more than one clause, several sessions (Lemma 5), and the
+extensions of Section 5 (more intruder rules, a weaker intruder, choice points).
 
 ## Modelling choices
 
@@ -117,6 +129,8 @@ rules, a weaker intruder, choice points).
   `Keys` is `K`. Public-key encryption takes a key from `K`, symmetric encryption any message.
 - A message is a term over the empty type of variables, so a ground substitution maps terms to
   messages.
+- Section 4 writes `{…}_P` and `{…}_K` without the superscript that tells symmetric from public-key
+  encryption; here they are symmetric.
 - Steps are numbered from 0, so `R_i` is received after the replies of the steps before `i`.
 
 ## Building
