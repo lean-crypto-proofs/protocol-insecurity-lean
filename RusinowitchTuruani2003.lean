@@ -7,3 +7,5 @@ public import RusinowitchTuruani2003.Replace
 public import RusinowitchTuruani2003.Protocol
 public import RusinowitchTuruani2003.Counterexample
 public import RusinowitchTuruani2003.Theorem1
+public import RusinowitchTuruani2003.SecretCounterexample
+public import RusinowitchTuruani2003.NormalAttack

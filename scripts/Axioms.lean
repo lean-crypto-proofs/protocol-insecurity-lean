@@ -18,6 +18,8 @@ open Lean
 #print axioms RusinowitchTuruani2003.Protocol.lemma4
 #print axioms RusinowitchTuruani2003.Protocol.theorem1_corrected
 #print axioms RusinowitchTuruani2003.Protocol.theorem1_of_sendsReceived
+#print axioms RusinowitchTuruani2003.SecretCounterexample.not_theorem1
+#print axioms RusinowitchTuruani2003.Protocol.exists_isAttack_dagSize_le
 
 
 run_cmd do
