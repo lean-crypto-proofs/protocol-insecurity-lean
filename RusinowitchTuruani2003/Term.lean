@@ -91,10 +91,41 @@ def subterms : Term N K V → Finset (Term N K V)
   | penc a k => insert (penc a k) (a.subterms ∪ {key k})
   | senc a b => insert (senc a b) (a.subterms ∪ b.subterms)
 
-theorem mem_subterms_self (t : Term N K V) : t ∈ t.subterms := by
+@[simp] theorem mem_subterms_self (t : Term N K V) : t ∈ t.subterms := by
   cases t <;> simp [subterms]
 
+theorem subterms_subset {s t : Term N K V} (h : s ∈ t.subterms) : s.subterms ⊆ t.subterms := by
+  induction t with
+  | var => simp_all [subterms]
+  | name => simp_all [subterms]
+  | key => simp_all [subterms]
+  | pair a b iha ihb =>
+    simp only [subterms, Finset.mem_insert, Finset.mem_union] at h
+    rcases h with rfl | h | h
+    · rfl
+    · exact (iha h).trans fun x hx => by simp [subterms, hx]
+    · exact (ihb h).trans fun x hx => by simp [subterms, hx]
+  | penc a k iha =>
+    simp only [subterms, Finset.mem_insert, Finset.mem_union, Finset.mem_singleton] at h
+    rcases h with rfl | h | rfl
+    · rfl
+    · exact (iha h).trans fun x hx => by simp [subterms, hx]
+    · simp [subterms]
+  | senc a b iha ihb =>
+    simp only [subterms, Finset.mem_insert, Finset.mem_union] at h
+    rcases h with rfl | h | h
+    · rfl
+    · exact (iha h).trans fun x hx => by simp [subterms, hx]
+    · exact (ihb h).trans fun x hx => by simp [subterms, hx]
+
 end Finite
+
+/-- The immediate arguments of a composed term; an atom or a variable has none. -/
+def args : Term N K V → List (Term N K V)
+  | pair a b => [a, b]
+  | penc a k => [a, key k]
+  | senc a b => [a, b]
+  | _ => []
 
 /-- The height of a term, used here only to count distinct subterms. -/
 def depth : Term N K V → ℕ

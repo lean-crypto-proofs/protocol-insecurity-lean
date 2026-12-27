@@ -14,6 +14,10 @@ open Lean
 #print axioms RusinowitchTuruani2003.Counterexample.not_theorem1
 #print axioms RusinowitchTuruani2003.Counterexample.exists_normalAttack_lt_dagSize
 #print axioms RusinowitchTuruani2003.Counterexample.isNormalAttack
+#print axioms RusinowitchTuruani2003.forge_eq
+#print axioms RusinowitchTuruani2003.Protocol.lemma4
+#print axioms RusinowitchTuruani2003.Protocol.theorem1_corrected
+#print axioms RusinowitchTuruani2003.Protocol.theorem1_of_sendsReceived
 
 
 run_cmd do

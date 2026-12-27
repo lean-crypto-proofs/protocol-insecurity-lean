@@ -2,5 +2,8 @@ module
 
 public import RusinowitchTuruani2003.Term
 public import RusinowitchTuruani2003.Intruder
+public import RusinowitchTuruani2003.Closure
+public import RusinowitchTuruani2003.Replace
 public import RusinowitchTuruani2003.Protocol
 public import RusinowitchTuruani2003.Counterexample
+public import RusinowitchTuruani2003.Theorem1
