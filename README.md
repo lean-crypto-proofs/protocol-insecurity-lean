@@ -1,6 +1,6 @@
 # Protocol insecurity with a finite number of sessions in Lean
 
-A Lean 4 formalization, in progress, of
+A Lean 4 formalization of
 
 > M. Rusinowitch and M. Turuani, *Protocol insecurity with a finite number of sessions and composed
 > keys is NP-complete*, Theoretical Computer Science 299, 2003, pp. 451-475.
@@ -28,21 +28,30 @@ attack, each variable is replaced by a message whose DAG size is at most the DAG
    `j ≤ i`. This counterexample does not refute the NP upper bound: here `x ↦ Secret` is also an
    attack, and it is small.
 
-The following were found by reading the paper and are not yet checked in Lean:
-
-2. **The substitution in the proof of Lemma 4 is not the one the argument builds.** The proof
+2. **The bound must count the secret.** The set `P` whose DAG size bounds `σ(x)` holds the
+   messages `R_j` and `S_j` of the protocol, but not `Secret`. Take the single step
+   `x ⇒ {x}ᵖ_K`, an intruder who knows only `Charlie` and `B`, and `Secret = {m}ᵖ_K`. The protocol
+   satisfies the condition of gap 1, the intruder never learns `K⁻¹`, and the only attack is
+   `x ↦ m`, so `|σ(x)|_DAG` grows with `m` while `|P|_DAG` stays fixed. This is proved in
+   [`SecretCounterexample.lean`](RusinowitchTuruani2003/SecretCounterexample.lean)
+   (`not_theorem1`). Adding `Secret` to `P` repairs it, and the NP upper bound is unaffected, since
+   `Secret` is part of the input.
+3. **The substitution in the proof of Lemma 4 is not the one the argument builds.** The proof
    replaces every occurrence of `σ(x)` by `Charlie` in a derivation, which yields an attack for the
    substitution `y ↦ σ(y)δ`, where `δ` makes that replacement inside every `σ(y)`. The paper instead
    takes `σ'`, equal to `σ` except that `σ'(x) = Charlie`. When `σ(x)` also occurs inside some `σ(y)`
-   with `y ≠ x`, the transformed derivation does not show that `σ'` is an attack. The measure still
-   decreases for `y ↦ σ(y)δ`, so the proof can be repaired.
-3. **Definition 2 requires every step to run.** An attack's execution order `π` is a bijection from
+   with `y ≠ x`, the transformed derivation does not show that `σ'` is an attack. Found by reading;
+   the Lean proof of Lemma 4 below uses `y ↦ σ(y)δ`, for which the measure still decreases, but
+   there is no Lean counterexample to the paper's step.
+4. **Definition 2 requires every step to run.** An attack's execution order `π` is a bijection from
    all the steps `I` onto `{1, …, |I|}`, so every expected message must be forged. The Otway-Rees
    attack in Section 2 runs 2 of the protocol's 6 steps, and the first NP-hardness reduction
    (Section 4) needs steps to stay unused: for a formula with one clause whose three literals are
    positive, the intruder cannot build `{⊥}_K`, so the step `(B', 1)` can never run, and under
    Definition 2 there is no attack although the formula is satisfiable. The intended
    notion is presumably an execution of a subset of the steps, closed under each principal's order.
+   Found by reading, not checked in Lean. The second reduction is not affected: the intruder's
+   fake values let every step run, and its correctness is proved below under Definition 2.
 
 Liang and Verma (ICISS 2009, [doi:10.1007/978-3-642-10772-6_9](https://doi.org/10.1007/978-3-642-10772-6_9))
 report an error in this paper's NP proof and correct it. Only their abstract was read here, so it is
@@ -57,14 +66,50 @@ not known whether they found any of the gaps above, and none of them is claimed 
 - [`Protocol.lean`](RusinowitchTuruani2003/Protocol.lean): protocols, correct execution orders,
   attacks (Definition 2), the multiset order `>>`, normal attacks (Definition 3) and the statement of
   Theorem 1.
-- [`Counterexample.lean`](RusinowitchTuruani2003/Counterexample.lean): Theorem 1 fails as printed.
+- [`Counterexample.lean`](RusinowitchTuruani2003/Counterexample.lean): Theorem 1 fails as printed
+  (gap 1).
+- [`Closure.lean`](RusinowitchTuruani2003/Closure.lean): `forge` as an inductive closure, and the
+  split of a derivation into decomposition followed by composition.
+- [`Replace.lean`](RusinowitchTuruani2003/Replace.lean): replacing a message by `Charlie` in a
+  derivation, the transformation of Lemma 4.
+- [`Theorem1.lean`](RusinowitchTuruani2003/Theorem1.lean): Lemma 4 and Theorem 1, with the
+  condition of gap 1 and with `Secret` counted (gap 2).
+- [`SecretCounterexample.lean`](RusinowitchTuruani2003/SecretCounterexample.lean): Theorem 1 fails
+  without `Secret` (gap 2).
+- [`NormalAttack.lean`](RusinowitchTuruani2003/NormalAttack.lean): normal attacks exist (`>>` is
+  well founded), so an attack exists only if a small one does. This is the bound behind the NP
+  algorithm of Figure 1.
+- [`Invariant.lean`](RusinowitchTuruani2003/Invariant.lean): a closure invariant that bounds what
+  the intruder can forge.
+- [`Reduction2.lean`](RusinowitchTuruani2003/Reduction2.lean): the second 3-SAT reduction of
+  Section 4 (one principal, atomic keys, no pairs) is correct, for any formula in conjunctive
+  normal form.
 
 ```lean
-theorem not_theorem1 : ¬ protocol.Theorem1 inv .charlie S₀ secret
+-- Theorem 1 as printed fails (gaps 1 and 2).
+theorem Counterexample.not_theorem1 : ¬ protocol.Theorem1 inv .charlie S₀ secret
+theorem SecretCounterexample.not_theorem1 : ∃ secret, ¬ protocol.Theorem1 inv .charlie S₀ secret
+
+-- Theorem 1, corrected: every variable of a reply occurs in a message received at the same step
+-- or at an earlier step of the same principal, and `termsSecret` adds `Secret` to `P`.
+theorem theorem1_of_sendsReceived (hcharlie : name charlie ∈ S₀) (hP : P.SendsReceived)
+    {σ : V → Msg N K} {π : P.ExecOrder} (hσ : P.IsNormalAttack inv charlie S₀ secret σ π) {x : V}
+    (hx : x ∈ P.vars) : dagSize {σ x} ≤ dagSize (P.termsSecret S₀ secret)
+
+-- If there is an attack, there is one whose substitution is small.
+theorem exists_isAttack_dagSize_le (hcharlie : name charlie ∈ S₀) (hP : P.SendsReceived)
+    (h : ∃ (σ : V → Msg N K) (π : P.ExecOrder), P.IsAttack inv S₀ secret σ π) :
+    ∃ (σ : V → Msg N K) (π : P.ExecOrder), P.IsAttack inv S₀ secret σ π ∧
+      ∀ x ∈ P.vars, dagSize {σ x} ≤ dagSize (P.termsSecret S₀ secret)
+
+-- NP-hardness: the reduction's protocol has an attack exactly when the formula is satisfiable.
+theorem Reduction2.exists_isAttack_iff (hwf : f.WF) :
+    (∃ σ π, (protocol f).IsAttack inv (S₀ f) (name .big) σ π) ↔ f.Satisfiable
 ```
 
-Planned next: Lemma 4 and Theorem 1 under the missing condition, the bound on derivations
-(Proposition 1) and the correctness of the 3-SAT reductions. Running time is not formalized.
+Not formalized: the running time of the algorithm and of the reduction, the bound on derivations
+(Proposition 1), the first reduction, several sessions (Lemma 5), and the extensions of Section 5 (more intruder
+rules, a weaker intruder, choice points).
 
 ## Modelling choices
 

@@ -3,6 +3,7 @@ version = "0.1.0"
 description = "Protocol insecurity with a finite number of sessions, after Rusinowitch and Turuani (2003)"
 keywords = ["cryptography", "protocols", "security", "dolev-yao", "np-complete"]
 license = "Apache-2.0"
+homepage = "https://github.com/rodrigobnogueira/protocol-insecurity-lean"
 defaultTargets = ["RusinowitchTuruani2003"]
 
 [leanOptions]
