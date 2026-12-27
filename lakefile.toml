@@ -1,0 +1,20 @@
+name = "protocol_insecurity"
+version = "0.1.0"
+description = "Protocol insecurity with a finite number of sessions, after Rusinowitch and Turuani (2003)"
+keywords = ["cryptography", "protocols", "security", "dolev-yao", "np-complete"]
+license = "Apache-2.0"
+defaultTargets = ["RusinowitchTuruani2003"]
+
+[leanOptions]
+pp.unicode.fun = true # pretty-prints `fun a ↦ b`
+relaxedAutoImplicit = false
+weak.linter.mathlibStandardSet = true
+maxSynthPendingDepth = 3
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.37.0"
+
+[[lean_lib]]
+name = "RusinowitchTuruani2003"
